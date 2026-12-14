@@ -1,0 +1,37 @@
+'use strict';
+const assert = require('assert'); const D = require('../lib/domain'); const A = require('../lib/agent'); const { handle } = require('../lib/handler'); const { corsHeaders } = require('../lib/cors'); const { resolveLLM, makeClient } = require('../lib/llm'); const F = require('./fake-model'); const S = require('../lib/sample');
+let n = 0; const t = async (name, f) => { await f(); n++; console.log('ok  ' + name); };
+const CTX = D.prepare({}).ctx;
+const fake = script => { let i = 0; return { label: 'fake', start() {}, nudge() {}, addResults() {}, async step() { return { calls: script[Math.min(i++, script.length - 1)], usage: { input: 10, output: 5 } }; } }; };
+const call = (name, input) => ({ id: name + Math.random(), name, input });
+const env = { GEMINI_API_KEY: 'k' }, deps = () => ({ fetchImpl: F.fetchImpl(), sleep: async () => {} });
+const site = (r, id) => r.sites.find(s => s.id === id);
+(async () => {
+  await t('tools: sites with the water in reach, numbered notes, layers', () => {
+    const s = A.runTool('get_sites', {}, CTX); const l1 = s.sites.find(x => x.id === 'LS-1'); assert.deepEqual(l1.water_within_1_5_km.map(w => w.waterbody), ['Ashford River', 'Mill Creek', 'Ashford Bay'].slice(0, l1.water_within_1_5_km.length)); assert.ok(s.site_types.includes('lift station'));
+    assert.equal(A.runTool('get_notes', {}, CTX).lines[2].line, 3);
+    const g = A.runTool('get_layers', {}, CTX); assert.equal(g.channels.find(c => c.name === 'Dry Fork').joins, 'Mill Creek'); assert.equal(g.gauges.find(x => x.id === 'DEMO-G4').status, 'retired 2019'); assert.ok(A.runTool('nope', {}, CTX).error); });
+  await t('check_plan returns code-run results and the rejections', () => { const o = A.runTool('check_plan', F.plan, CTX); assert.equal(o.rejected.length, 5); assert.equal(o.sites.find(s => s.id === 'LS-1').now, 'GAP'); assert.equal(o.sensors.length, 3); assert.deepEqual(o.unused_note_lines, [1, 12]); });
+  await t('the agent reads, checks, submits, and the server drops what it invented', async () => {
+    const o = await A.runAgent({ ctx: CTX, client: fake([[call('get_sites', {}), call('get_notes', {})], [call('get_layers', {})], [call('check_plan', F.plan)], [call('submit_plan', F.plan)]]) });
+    assert.equal(o.result.source, 'agent'); assert.deepEqual(o.trace.map(x => x.tool), ['get_sites', 'get_notes', 'get_layers', 'check_plan', 'submit_plan']);
+    assert.equal(o.result.rejected.length, 5); assert.equal(site(o.result, 'LS-1').excluded, null); assert.equal(site(o.result, 'LS-5').water, 'Cedar Run'); assert.equal(site(o.result, 'LS-3').req, 2); assert.equal(site(o.result, 'BWP').needs_owner, true); assert.equal(site(o.result, 'BPS').hazard, 'river');
+    assert.equal(o.result.counts.covered_after, 7); });
+  await t('the model cannot change coverage or the sensor plan', async () => { const o = await A.runAgent({ ctx: CTX, client: fake([[call('submit_plan', { summary: 'Every site is covered today.', budget: { sensors: 10, line: 2 } })]]) });
+    assert.deepEqual(o.result.counts, D.build(CTX, {}, 'agent').counts); assert.equal(o.result.budget, null); assert.equal(o.result.agent_summary, 'Every site is covered today.'); assert.ok(o.result.rejected.length); assert.equal(site(o.result, 'LS-1').water, 'Ashford River'); });
+  await t('a model that never submits gets the result without it, with a note', async () => { const o = await A.runAgent({ ctx: CTX, client: fake([[]]), maxTurns: 3 }); assert.equal(o.result.source, 'sample'); assert.match(o.result.note, /did not finish/); });
+  await t('keys: Gemini first, then Groq, and no key means off', () => { assert.equal(resolveLLM({}).enabled, false); assert.equal(resolveLLM({ GROQ_API_KEY: 'g' }).provider, 'groq'); assert.equal(resolveLLM({ GEMINI_API_KEY: 'x', GROQ_API_KEY: 'g' }).provider, 'gemini'); assert.match(resolveLLM({ GEMINI_API_KEY: 'x' }).base, /generativelanguage\.googleapis\.com\/v1beta\/openai$/); });
+  await t('the Gemini client sends no empty parameters and fills missing tool call ids', async () => { let sent; const f = async (u, o) => { sent = JSON.parse(o.body); return { ok: true, json: async () => ({ choices: [{ message: { tool_calls: [{ type: 'function', function: { name: 'get_notes', arguments: '{}' } }] } }], usage: {} }) }; };
+    const c = makeClient(resolveLLM({ GEMINI_API_KEY: 'x' }), { fetchImpl: f }); c.start('s', A.TOOLS, 'go'); const x = await c.step();
+    assert.equal(sent.tools.find(tt => tt.function.name === 'get_notes').function.parameters, undefined); assert.ok(sent.tools.find(tt => tt.function.name === 'check_plan').function.parameters); assert.ok(x.calls[0].id); });
+  await t('ping reports the model and code without leaking keys', async () => { const off = await handle({ method: 'GET' }, {}); assert.equal(off.body.enabled, false); const on = await handle({ method: 'GET' }, { GEMINI_API_KEY: 'AIza_secret', ACCESS_CODE: 's' }); assert.equal(on.body.needsCode, true); assert.ok(!JSON.stringify(on.body).includes('AIza_secret')); });
+  await t('no model key: the sample gets its stored reading, other input gets keyword rules', async () => { const a = await handle({ method: 'POST', body: {} }, {}); assert.equal(a.body.mode, 'sample'); assert.equal(a.body.result.counts.covered_now, 3);
+    const b = await handle({ method: 'POST', body: { sites: S.SITES, notes: S.NOTES + 'One more line.' } }, {}); assert.equal(b.body.mode, 'rules'); assert.equal(site(b.body.result, 'LS-1').before.status, 'COVERED'); });
+  await t('the full request path runs the agent through an OpenAI-compatible API', async () => { const r = await handle({ method: 'POST', body: {}, headers: { 'x-forwarded-for': '1.1.1.1' } }, env, deps()); assert.equal(r.body.mode, 'agent'); assert.equal(r.body.trace.length, 5); assert.equal(r.body.result.rejected.length, 5); });
+  await t('bad input gets 400, oversize 413', async () => { assert.equal((await handle({ method: 'POST', body: { sites: 'one line' } }, env)).status, 400); assert.equal((await handle({ method: 'POST', body: { sites: 'x'.repeat(3100000) } }, env)).status, 413); });
+  await t('wrong or missing access code is refused before any model call', async () => { let calls = 0; const e = { GEMINI_API_KEY: 'k', ACCESS_CODE: 'sesame' }, f = async () => { calls++; throw new Error('no'); }; assert.equal((await handle({ method: 'POST', body: { code: 'x' } }, e, { fetchImpl: f })).status, 401); assert.equal(calls, 0); });
+  await t('per-address limit stops the third run when set to two', async () => { const e = { GEMINI_API_KEY: 'k', RUNS_PER_HOUR: '2' }; const s = []; for (let i = 0; i < 3; i++) s.push((await handle({ method: 'POST', body: {}, headers: { 'cf-connecting-ip': '9.9.9.9' } }, e, deps())).status); assert.deepEqual(s, [200, 200, 429]); });
+  await t('a model outage falls back and says so', async () => { const f = async () => ({ ok: false, status: 500, text: async () => 'boom', json: async () => ({}), headers: { get: () => null } }); const r = await handle({ method: 'POST', body: {}, headers: { 'x-forwarded-for': '8.8.8.8' } }, env, { fetchImpl: f, sleep: async () => {} }); assert.equal(r.status, 200); assert.equal(r.body.mode, 'sample'); assert.ok(r.body.error); });
+  await t('CORS honours ALLOWED_ORIGIN', () => assert.equal(corsHeaders({ ALLOWED_ORIGIN: 'https://me.example' })['access-control-allow-origin'], 'https://me.example'));
+  console.log(n + ' agent tests passed');
+})().catch(e => { console.error(e); process.exit(1); });

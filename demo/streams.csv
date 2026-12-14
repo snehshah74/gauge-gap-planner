@@ -1,0 +1,45 @@
+waterbody,kind,joins,lat,lon
+Ashford Bay,tidal,,44.60271,-67.57663
+Ashford Bay,tidal,,44.59638,-67.51355
+Ashford Bay,tidal,,44.60181,-67.45047
+Ashford Bay,tidal,,44.6,-67.4
+Ashford Bay,tidal,,44.59729,-67.36215
+Ashford Bay,tidal,,44.60181,-67.3243
+Ashford River,stream,Ashford Bay,44.6,-67.4
+Ashford River,stream,Ashford Bay,44.63618,-67.39495
+Ashford River,stream,Ashford Bay,44.67235,-67.4
+Ashford River,stream,Ashford Bay,44.70853,-67.40252
+Ashford River,stream,Ashford Bay,44.76279,-67.39622
+Ashford River,stream,Ashford Bay,44.81706,-67.39243
+Ashford River,stream,Ashford Bay,44.87132,-67.39748
+Ashford River,stream,Ashford Bay,44.9075,-67.4
+Ashford River,stream,Ashford Bay,44.96176,-67.39369
+Ashford River,stream,Ashford Bay,45.01603,-67.39748
+Ashford River,stream,Ashford Bay,45.07029,-67.40505
+Ashford River,stream,Ashford Bay,45.12455,-67.4
+Ashford River,stream,Ashford Bay,45.17882,-67.39622
+Mill Creek,stream,Ashford River,44.70853,-67.40252
+Mill Creek,stream,Ashford River,44.71395,-67.37477
+Mill Creek,stream,Ashford River,44.72209,-67.34953
+Mill Creek,stream,Ashford River,44.73114,-67.3243
+Mill Creek,stream,Ashford River,44.74018,-67.29907
+Mill Creek,stream,Ashford River,44.74923,-67.27384
+Mill Creek,stream,Ashford River,44.75827,-67.2486
+Mill Creek,stream,Ashford River,44.76731,-67.22337
+Mill Creek,stream,Ashford River,44.77636,-67.19814
+Mill Creek,stream,Ashford River,44.7854,-67.17291
+Mill Creek,stream,Ashford River,44.79445,-67.14767
+Mill Creek,stream,Ashford River,44.80349,-67.12244
+Dry Fork,stream,Mill Creek,44.76731,-67.22337
+Dry Fork,stream,Mill Creek,44.78992,-67.21706
+Dry Fork,stream,Mill Creek,44.81706,-67.21076
+Dry Fork,stream,Mill Creek,44.83515,-67.20445
+Dry Fork,stream,Mill Creek,44.85776,-67.19814
+Cedar Run,stream,Ashford River,44.9075,-67.4
+Cedar Run,stream,Ashford River,44.91654,-67.43785
+Cedar Run,stream,Ashford River,44.92559,-67.4757
+Cedar Run,stream,Ashford River,44.93463,-67.51355
+Cedar Run,stream,Ashford River,44.94367,-67.5514
+Cedar Run,stream,Ashford River,44.95272,-67.58924
+Cedar Run,stream,Ashford River,44.96176,-67.62709
+Cedar Run,stream,Ashford River,44.97081,-67.65233

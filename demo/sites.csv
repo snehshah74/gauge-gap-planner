@@ -1,0 +1,12 @@
+site_id,name,type,lat,lon,criticality,water_note
+LS-1,Mill Creek Lift Station,lift station,44.71079,-67.40063,5,Floods from the creek behind it
+LS-2,Riverside Lift Station,lift station,44.69009,-67.40023,4,On the river bank downtown
+LS-3,Cedar Run Lift Station,lift station,44.91262,-67.42422,3,Low spot near the run
+LS-4,Dry Fork Lift Station,lift station,44.79403,-67.21688,3,Next to Dry Fork
+LS-5,Oakdale Lift Station,lift station,44.93401,-67.50736,3,Water came up to the door in 2021
+BWP,Bayside Wastewater Plant,wastewater plant,44.60317,-67.37477,5,Outfall to the bay; high tides reach the lower lot
+NWP,North Water Plant,water plant,45.00587,-67.39803,5,River intake
+BPS,Kent Road Booster Station,booster station,44.83437,-67.39556,2,River side of Kent Rd
+YARD,Elm Street Public Works Yard,yard,44.68501,-67.37981,2,Ponding in the lot after heavy rain
+TANK,South Hill Tank,tank,44.63798,-67.35584,1,On the hill
+QRY,Old Quarry Road Storage Yard,yard,44.94382,-67.55599,1,Pipe and parts storage

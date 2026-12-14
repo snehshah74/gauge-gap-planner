@@ -1,0 +1,115 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gauge gap planner</title>
+<style>
+@font-face{font-family:DMS;src:url(fonts/dm-sans-latin-400-normal.woff2) format("woff2");font-weight:400}
+@font-face{font-family:DMS;src:url(fonts/dm-sans-latin-500-normal.woff2) format("woff2");font-weight:500}
+@font-face{font-family:DMS;src:url(fonts/dm-sans-latin-700-normal.woff2) format("woff2");font-weight:700}
+@font-face{font-family:DMM;src:url(fonts/dm-mono-latin-400-normal.woff2) format("woff2");font-weight:400}
+@font-face{font-family:DMM;src:url(fonts/dm-mono-latin-500-normal.woff2) format("woff2");font-weight:500}
+:root{--bg:#14181D;--card:#1C2128;--ink:#E7EAED;--ink2:#A3ADB8;--ink3:#78838F;--line:#2C343D;--late:#F0A63A;--hot:#EF6A5B;--ok:#6FB59A;--bar:#3A4550;--ui:DMS,system-ui,sans-serif;--mono:DMM,ui-monospace,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--ui)}
+button,input{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:2px solid var(--late);outline-offset:2px}
+.page{max-width:1240px;margin:0 auto;padding:24px 24px 56px}
+.top{display:flex;gap:28px;align-items:flex-end;flex-wrap:wrap;margin-bottom:18px}
+.title{margin:0;font:700 clamp(26px,3.4vw,38px)/1.05 var(--ui);letter-spacing:-.015em}.title small{display:block;font:400 15px/1.4 var(--ui);color:var(--ink2);letter-spacing:0;margin-top:6px;max-width:46ch}
+.nums{display:flex;gap:28px;flex-wrap:wrap;margin-left:auto}.nums div b{display:block;font:500 30px/1.05 var(--mono);letter-spacing:-.03em;font-variant-numeric:tabular-nums}.nums div b.r{color:var(--late)}.nums div span{font-size:13px;color:var(--ink2)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:18px}.card h2{margin:0 0 2px;font-size:20px;font-weight:700}.s{margin:0 0 12px;color:var(--ink2);font-size:14.5px}
+.cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px}@media(max-width:960px){.cols{grid-template-columns:1fr}.page{padding:16px 14px 40px}}
+.cols>div{min-width:0}
+.tag{display:inline-block;font:700 11px/1 var(--mono);padding:3px 5px 2px;border-radius:3px;border:1px solid var(--ink3);color:var(--ink2);margin-right:6px;vertical-align:1px}.tag.stat{border-color:var(--hot);color:var(--hot)}.tag.urgent{border-color:var(--late);color:var(--late)}
+.tt{width:100%;border-collapse:collapse;font-size:14.5px}.tt th{text-align:left;font:500 12.5px var(--ui);color:var(--ink3);padding:6px 6px;border-bottom:1px solid var(--ink3)}.tt td{padding:8px 6px;border-bottom:1px solid var(--line)}.tt .n{text-align:right;font:400 13.5px var(--mono);font-variant-numeric:tabular-nums}.tt th.n{text-align:right;font-family:var(--ui)}
+.btn{height:38px;padding:0 14px;border-radius:8px;border:1px solid var(--ink2);background:transparent}.btn.pri{background:var(--late);color:#1A1204;border-color:var(--late);font-weight:700}.btn:disabled{opacity:.5}
+.row2{display:flex;gap:8px;flex-wrap:wrap;align-items:center}input[type=text],input[type=password],input[type=number]{height:38px;border:1px solid var(--ink3);background:#12161A;border-radius:8px;padding:0 10px;min-width:0;flex:1 1 160px}
+.agentmsg{display:none;margin-top:8px;background:#3A1E1B;color:#F6C3BC;padding:8px 12px;border-radius:8px;font-size:14.5px}
+#steps{list-style:none;margin:10px 0 0;padding:0;color:var(--ink2);font-size:14px}#steps li{padding:2px 0 2px 16px;position:relative}#steps li:before{content:"";position:absolute;left:2px;top:11px;width:6px;height:6px;background:var(--late);border-radius:50%}
+.lede{max-width:72ch}
+textarea{width:100%;height:120px;border:1px solid var(--ink3);background:#12161A;border-radius:8px;padding:8px 10px;font:400 12.5px/1.45 var(--mono);color:var(--ink);resize:vertical}#notes{font-family:var(--ui);font-size:14px}
+.lbl{font-size:13px;color:var(--ink2);margin:10px 0 4px;display:block}
+.gate{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.gate .call{font:700 22px/1 var(--mono);padding:8px 12px;border-radius:8px;border:2px solid var(--hot);color:var(--hot)}.gate .call.go{border-color:var(--ok);color:var(--ok)}.gate p{margin:0;flex:1 1 320px}
+.st{font:700 11px/1 var(--mono);padding:3px 6px 2px;border-radius:3px;border:1px solid var(--ok);color:var(--ok);white-space:nowrap}.st.b{border-color:var(--hot);color:var(--hot)}.st.w{border-color:var(--late);color:var(--late)}
+.tt td{vertical-align:top}.tt td.why{color:var(--ink2);font-size:13.5px}.tt td .fix{display:block;color:var(--ink3);font-size:13px;margin-top:2px}
+.ql{margin:0;padding-left:20px}.ql li{margin:4px 0;font-size:14.5px}.m{color:var(--ink3);font-size:12.5px;margin-left:4px}
+.scroll{overflow-x:auto}.mode{color:var(--ink2);font-size:13.5px;margin:8px 0 0}
+.bar{height:6px;background:var(--bar);border-radius:3px;margin-top:4px}.bar i{display:block;height:6px;border-radius:3px;background:var(--late)}.tt tr.tot td{border-top:1px solid var(--ink3);font-weight:700}.tt td.neg{color:var(--ink2)}.trap{color:var(--late);font-size:12.5px;display:block}.hook{margin:0 0 6px;font-size:16.5px;line-height:1.45}.hook b{color:var(--late)}.wd{border-top:1px solid var(--line);padding:10px 0}.wd:first-of-type{border-top:0}.wd h3{margin:0;font-size:15.5px}.wd ul{margin:6px 0 0;padding-left:18px;font-size:13.5px;color:var(--ink2)}details.conn{margin-top:10px;font-size:14px;color:var(--ink2)}details.conn .row2{margin-top:6px}
+</style><style>
+.st.c{border-color:var(--ok);color:var(--ok)}.st.s{border-color:var(--late);color:var(--late)}.st.g{border-color:var(--hot);color:var(--hot)}.st.n{border-color:var(--ink3);color:var(--ink2)}
+.arrow{color:var(--ink3);margin:0 4px}.map{width:100%;height:auto;display:block;background:#11161B;border-radius:8px}.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--ink2);margin-top:8px}.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.seg{display:inline-flex;border:1px solid var(--ink3);border-radius:8px;overflow:hidden}.seg button{border:0;background:transparent;padding:5px 12px;font-size:13.5px}.seg button.on{background:var(--late);color:#1A1204;font-weight:700}
+.sens{border-top:1px solid var(--line);padding:10px 0}.sens:first-of-type{border-top:0}.sens h3{margin:0;font-size:15.5px}.sens ul{margin:6px 0 0;padding-left:18px;font-size:14px;color:var(--ink2)}
+.gate .call{font-size:18px}.lay textarea{height:90px}
+</style><body><div class="page">
+<div class="top"><h1 class="title">Gauge gap planner<small class="lede">For scoping water monitoring before any sensor goes in. Drop in a prospect's site list and the kickoff notes. Code works out which sites public gauges already warn for, and with how much notice, then picks where the first sensors go. The agent reads the notes: which water each site really floods from, how much notice the crews need, the budget, what to leave out, and who acts on an alert.</small></h1><div class="nums" id="nums"></div></div>
+<div class="card gate" id="gate"></div>
+<div class="cols"><div>
+ <div class="card"><div class="row2" style="justify-content:space-between"><div><h2>Map</h2><p class="s" style="margin:0">Sites colored by coverage. Gauges are squares, sensors from the plan are stars.</p></div><div class="seg" role="group" aria-label="Show coverage"><button id="vnow">Now</button><button id="vafter" class="on">After the plan</button></div></div><svg class="map" id="map" viewBox="0 0 800 560" role="img" aria-label="Map of channels, gauges and sites"></svg><div class="legend" id="leg"></div></div>
+ <div class="card"><h2>Site by site</h2><p class="s">What the simple nearest-gauge check says, what the checked coverage is today, and after the sensor plan.</p><div class="scroll"><table class="tt" id="sites"></table></div></div>
+ <div class="card"><h2>Where the first sensors go</h2><p class="s" id="sens0"></p><div id="sens"></div></div>
+ <div class="card"><h2>When an alert fires</h2><p class="s">A warning only helps if someone acts on it. Each role comes from a note line.</p><ul class="ql" id="acts"></ul></div>
+ </div><div>
+ <div class="card"><h2>Inputs</h2><p class="s">Sites need site_id, lat and lon; name, type, criticality (1 to 5) and water_note help.</p>
+  <label class="lbl" for="sitesin">Prospect's site list CSV</label><textarea id="sitesin" spellcheck="false"></textarea>
+  <label class="lbl" for="notes">Kickoff notes, one per line</label><textarea id="notes"></textarea>
+  <details class="conn lay"><summary>Public layers: channels, gauges, bridges</summary>
+   <label class="lbl" for="gauges">Gauges CSV (gauge_id, name, waterbody, lat, lon, status)</label><textarea id="gauges" spellcheck="false"></textarea>
+   <label class="lbl" for="bridges">Bridges that can carry a sensor CSV (bridge_id, road, lat, lon)</label><textarea id="bridges" spellcheck="false"></textarea>
+   <label class="lbl" for="streams">Channels CSV, points from the mouth upstream (waterbody, kind, joins, lat, lon)</label><textarea id="streams" spellcheck="false"></textarea></details>
+  <div class="row2" style="margin-top:10px"><input type="password" id="code" placeholder="Access code" aria-label="Access code" autocomplete="off" style="display:none"><button class="btn pri" id="run">Run the assessment</button><button class="btn" id="reset">Use the sample</button></div>
+  <div class="agentmsg" id="amsg"></div><p class="mode" id="mode"></p><ul id="steps"></ul>
+  <details class="conn"><summary>Connect an agent backend</summary><div class="row2"><input type="text" id="apiurl" placeholder="https://your-worker.workers.dev" aria-label="Backend address"><button class="btn" id="conbtn">Connect</button></div></details></div>
+ <div class="card"><h2>Questions for the prospect</h2><p class="s">From the checks and the agent's reading of the notes.</p><ol class="ql" id="qs"></ol><div class="row2" style="margin-top:8px"><button class="btn" id="cpq">Copy questions</button></div></div>
+ <div class="card"><h2>What the notes changed</h2><p class="s">Each reading tied to the note line that says so.</p><ul class="ql" id="nts"></ul></div>
+ <div class="card"><h2>What the agent could not back up</h2><p class="s">Readings the checks dropped, and why.</p><ul class="ql" id="rej"></ul></div>
+ <div class="card"><h2>Take it with you</h2><p class="s">The site table, the sensor plan, and a short plan to send the prospect.</p><div class="row2"><button class="btn" id="dlsites">Sites CSV</button><button class="btn" id="dlsens">Sensor plan CSV</button><button class="btn" id="dlprop">Plan (Markdown)</button></div></div>
+ </div></div>
+<script src="config.js"></script>
+<script>
+/*BUNDLE*/
+const D=DOMAIN,S=SAMPLE,$=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let api=((window.APP_CONFIG||{}).apiBase||'').replace(/\/$/,''),info=null,R=null,view='after';
+const inputs=()=>({sites:$('sitesin').value,notes:$('notes').value,gauges:$('gauges').value,bridges:$('bridges').value,streams:$('streams').value});
+function local(){const p=D.prepare(inputs());if(p.error){msg(p.error);return null}return D.base(p.ctx)}
+function msg(t){const m=$('amsg');m.textContent=t||'';m.style.display=t?'block':'none'}
+function modeText(r,model){return (r.source==='agent'?'The agent read the notes'+(model?' ('+model+')':'')+'. ':'')+(r.note||'')+(r.warnings&&r.warnings.length?' '+r.warnings.join(' '):'')}
+const CLS={COVERED:'c',SHORT:'s',PARTIAL:'s','ON-SITE':'s',GAP:'g',LOCAL:'g',DRY:'n',EXCLUDED:'n'},COL={c:'#6FB59A',s:'#F0A63A',g:'#EF6A5B',n:'#78838F'};
+const st=x=>'<span class="st '+CLS[x.status]+'">'+esc(D.STATUS_TEXT[x.status])+(x.lead?' '+x.lead+' h':'')+'</span>';
+const sm=x=>'<span class="m">'+x+'</span>';
+function drawMap(r){const pts=[];r.map.streams.forEach(s=>s.xy.forEach(p=>pts.push(p)));r.sites.forEach(s=>pts.push(s.xy));
+ const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),W=800,H=560,pad=30,k=Math.min((W-2*pad)/((x1-x0)||1),(H-2*pad)/((y1-y0)||1));
+ const P=p=>[pad+(p[0]-x0)*k+((W-2*pad)-(x1-x0)*k)/2,H-pad-(p[1]-y0)*k-((H-2*pad)-(y1-y0)*k)/2],f=n=>n.toFixed(1);let o='';
+ r.map.streams.forEach(s=>{o+='<polyline fill="none" stroke="'+(s.kind==='tidal'?'#2E6B8A':'#4A90B8')+'" stroke-width="'+(s.kind==='tidal'?7:2.5)+'" stroke-linecap="round" points="'+s.xy.map(p=>P(p).map(f).join(',')).join(' ')+'"><title>'+esc(s.name)+'</title></polyline>';const m=P(s.xy[Math.floor(s.xy.length/2)]);o+='<text x="'+f(m[0]+6)+'" y="'+f(m[1]-6)+'" fill="#7FA9C4" font-size="12">'+esc(s.name)+'</text>'});
+ r.map.bridges.forEach(b=>{const p=P(b.xy);o+='<rect x="'+f(p[0]-2)+'" y="'+f(p[1]-2)+'" width="4" height="4" fill="#78838F"><title>Bridge '+esc(b.id)+'</title></rect>'});
+ r.map.gauges.forEach(g=>{const p=P(g.xy);o+='<rect x="'+f(p[0]-5)+'" y="'+f(p[1]-5)+'" width="10" height="10" fill="'+(g.active?'#E7EAED':'none')+'" stroke="#E7EAED" stroke-width="1.5"><title>'+esc(g.name)+(g.active?'':' (no longer reports)')+'</title></rect>'});
+ r.sites.forEach(s=>{const p=P(s.xy),x=view==='now'?s.before:s.after;o+='<circle cx="'+f(p[0])+'" cy="'+f(p[1])+'" r="7" fill="'+COL[CLS[x.status]]+'" stroke="#14181D" stroke-width="2"><title>'+esc(s.name)+': '+esc(D.STATUS_TEXT[x.status])+'</title></circle><text x="'+f(p[0]+10)+'" y="'+f(p[1]+4)+'" fill="#E7EAED" font-size="12">'+esc(s.id)+'</text>'});
+ if(view==='after')r.sensors.forEach(x=>{const p=P(x.xy),R1=11,R2=4.5;let d='';for(let i=0;i<10;i++){const a=Math.PI/5*i-Math.PI/2,rr=i%2?R2:R1;d+=(i?'L':'M')+f(p[0]+rr*Math.cos(a))+' '+f(p[1]+rr*Math.sin(a))}o+='<path d="'+d+'Z" fill="#F0A63A" stroke="#14181D"><title>Sensor '+x.rank+': '+esc(x.mount)+'</title></path><text x="'+f(p[0]+12)+'" y="'+f(p[1]-8)+'" fill="#F0A63A" font-size="12" font-weight="700">'+x.rank+'</text>'});
+ $('map').innerHTML=o;$('leg').innerHTML=[['c','covered'],['s','short, partial or on-site only'],['g','gap or local drainage'],['n','dry or left out']].map(x=>'<span><i style="background:'+COL[x[0]]+'"></i>'+x[1]+'</span>').join('')+'<span>\u25A0 gauge, \u25A1 no longer reports</span>'}
+function paint(r,mode){R=r;const c=r.counts;
+ $('nums').innerHTML=[[c.naive_covered+' / '+c.in_scope,'covered by a nearest-gauge check',''],[c.covered_now+' / '+c.exposed,'covered, checked',c.covered_now<c.naive_covered?'r':''],[c.covered_after+' / '+c.exposed,'covered with '+c.sensors+' sensor'+(c.sensors===1?'':'s'),''],[c.no_owner,'alerts with no one to act',c.no_owner?'r':'']].map(x=>'<div><b class="'+x[2]+'">'+x[0]+'</b><span>'+x[1]+'</span></div>').join('');
+ $('gate').innerHTML='<p><span class="hook">'+esc(r.hook)+'</span><span class="fix" style="display:block;margin-top:6px">'+esc(r.summary)+(r.agent_summary?' '+sm('Agent: '+esc(r.agent_summary)):'')+'</span></p>';
+ drawMap(r);
+ $('sites').innerHTML='<thead><tr><th>Site</th><th>Floods from</th><th>Nearest-gauge check</th><th>Now</th><th>After the plan</th></tr></thead><tbody>'+r.sites.map(s=>'<tr><td>'+esc(s.name)+sm(esc(s.id)+(s.type?', '+esc(s.type):'')+', criticality '+s.crit)+'</td><td>'+(s.hazard==='local'?'local drainage':s.water?esc(s.water):'none nearby')+'<span class="fix">'+esc(s.hazard==='local'?s.hazard_from:s.water_from)+(s.hazard==='river'||s.hazard==='tidal'?'; needs '+D.fmtH(s.req)+(s.req_line?' (line '+s.req_line+')':s.req_default?' (assumed)':''):'')+'</span></td><td>'+(s.naive.covered?'<span class="st n">covered</span>':'<span class="st n">gap</span>')+'<span class="fix">'+esc(s.naive.gauge||'')+', '+s.naive.dist+' km'+(s.naive.active?'':', no longer reports')+'</span></td><td>'+st(s.before)+'</td><td>'+st(s.after)+'<span class="fix">'+esc(s.after.why)+'</span></td></tr>').join('')+'</tbody>';
+ $('sens0').textContent=(r.budget?'The notes give a budget of '+r.budget.sensors+' sensor'+(r.budget.sensors>1?'s':'')+' (line '+r.budget.line+'). ':'No budget in the notes, so these are the picks that add the most. ')+'Code tries every bridge on a channel and every site roof, and picks the one that adds the most covered sites, weighted by criticality, then the next.';
+ $('sens').innerHTML=r.sensors.length?r.sensors.map(x=>'<div class="sens"><h3>'+x.rank+'. '+esc(x.mount)+(x.river_km!=null?' '+sm('river km '+x.river_km):'')+'</h3><ul>'+x.changes.map(ch=>'<li>'+esc(ch.name)+': '+esc(D.STATUS_TEXT[ch.from])+'<span class="arrow">\u2192</span>'+esc(D.STATUS_TEXT[ch.to])+(ch.lead?', '+ch.lead+' h of warning':'')+'</li>').join('')+'</ul></div>').join(''):'<p class="s">No candidate mount point improves coverage.</p>';
+ $('acts').innerHTML=r.sites.filter(s=>s.response||s.needs_owner).map(s=>'<li>'+esc(s.name)+': '+(s.response?'the '+esc(s.response.owner)+' '+esc(s.response.action)+sm('line '+s.response.line):st({status:'GAP'}).replace('gap','nobody named'))+'</li>').join('')||'<li>No site gets alerts.</li>';
+ $('qs').innerHTML=r.questions.map(q=>'<li>'+esc(q.question)+(q.line?sm('line '+q.line):'')+'</li>').join('')||'<li>No questions.</li>';
+ const ws=r.sites.filter(s=>/line/.test(s.water_from)).map(s=>'<li>'+esc(s.id)+' floods from '+esc(s.water)+', not the nearest water'+sm(esc(s.water_from))+'</li>');
+ $('nts').innerHTML=ws.concat(r.leads.map(l=>'<li>'+(l.kind==='other'?'Every other site':esc(l.value)+(l.kind==='type'?'s':''))+(l.kind==='type'?' need ':' needs ')+D.fmtH(l.hours)+' of notice'+sm('line '+l.line)+'</li>'),r.budget?['<li>Budget: '+r.budget.sensors+' sensors'+sm('line '+r.budget.line)+'</li>']:[],r.sites.filter(s=>s.excluded).map(s=>'<li>Left out: '+esc(s.name)+sm('line '+s.excluded)+'</li>'),r.sites.filter(s=>s.hazard==='local'&&/line/.test(s.hazard_from)).map(s=>'<li>'+esc(s.name)+' floods from local drainage'+sm(esc(s.hazard_from))+'</li>'),r.assumptions.map(a=>'<li>Assumed: '+esc(a)+'</li>'),r.unused_lines.map(l=>'<li>Not used: '+esc(l.text)+sm('line '+l.line)+'</li>')).join('')||'<li>Nothing read from the notes.</li>';
+ $('rej').innerHTML=r.rejected.map(x=>'<li>'+esc(x.what)+sm(esc(x.why))+'</li>').join('')||'<li>Nothing rejected.</li>';
+ $('mode').textContent=mode||modeText(r)}
+$('vnow').onclick=()=>{view='now';$('vnow').className='on';$('vafter').className='';if(R)drawMap(R)};$('vafter').onclick=()=>{view='after';$('vafter').className='on';$('vnow').className='';if(R)drawMap(R)};
+const save=(name,text,type)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+$('dlsites').onclick=()=>save('site-coverage.csv',D.sitesCSV(R),'text/csv');$('dlsens').onclick=()=>save('sensor-plan.csv',D.sensorsCSV(R),'text/csv');$('dlprop').onclick=()=>save('monitoring-plan.md',R.proposal,'text/markdown');
+$('cpq').onclick=e=>navigator.clipboard.writeText(R.questions.map((q,i)=>(i+1)+'. '+q.question).join('\n')).then(()=>{e.target.textContent='Copied';setTimeout(()=>e.target.textContent='Copy questions',1200)});
+const fill=()=>{$('sitesin').value=S.SITES;$('notes').value=S.NOTES;$('gauges').value=S.GAUGES;$('bridges').value=S.BRIDGES;$('streams').value=S.STREAMS};
+$('reset').onclick=()=>{fill();msg('');$('steps').innerHTML='';const r=local();if(r)paint(r)};
+async function ping(){if(!api&&location.protocol==='file:')return;try{const r=await fetch(api+'/api/agent');info=r.ok?await r.json():null}catch(e){info=null}
+ $('code').style.display=info&&info.enabled&&info.needsCode?'block':'none';$('run').textContent=info&&info.enabled?'Run with the agent':'Run the assessment';if(info&&info.enabled)$('mode').textContent='Agent ready: '+info.provider+' / '+info.model+'.'}
+$('conbtn').onclick=()=>{api=$('apiurl').value.trim().replace(/\/$/,'');ping()};
+$('run').onclick=async()=>{msg('');const r0=local();if(!r0)return;if(!(info&&info.enabled)){paint(r0);return}
+ const b=$('run');b.disabled=true;$('steps').innerHTML='<li>The agent is reading the sites, the notes and the layers</li>';
+ try{const res=await fetch(api+'/api/agent',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(Object.assign(inputs(),{code:$('code').value}))});const j=await res.json();
+  if(!res.ok){msg(j.error||('The server answered '+res.status));$('steps').innerHTML='';return}
+  if(j.error)msg('The agent failed ('+j.error+'), so this is the result without it.');
+  $('steps').innerHTML=(j.trace||[]).map(t=>'<li>'+esc(t.note)+'</li>').join('');paint(j.result,modeText(j.result,j.model))}
+ catch(e){msg('Could not reach the backend: '+e.message);$('steps').innerHTML=''}finally{b.disabled=false}};
+fill();paint(local());ping();
+</script></div></body></html>

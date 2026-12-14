@@ -1,0 +1,7 @@
+gauge_id,agency,name,waterbody,lat,lon,status,flood_stage_ft
+DEMO-G1,USGS,Ashford River at Hollis,Ashford River,45.1231,-67.40051,active,14
+DEMO-G2,USGS,Ashford River near Kent,Ashford River,44.87052,-67.39778,active,12
+DEMO-G3,USGS,Ashford River at Ashford,Ashford River,44.68101,-67.40098,active,11
+DEMO-G4,USGS,Mill Creek at Hayes Street,Mill Creek,44.72447,-67.34376,retired 2019,7
+DEMO-G5,USGS,Cedar Run near Oakdale,Cedar Run,44.9244,-67.47193,active,8
+DEMO-T1,NOAA,Ashford Bay tide station,Ashford Bay,44.60045,-67.43785,active,
